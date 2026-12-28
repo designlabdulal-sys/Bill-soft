@@ -9,7 +9,8 @@
     var dpr = g.devicePixelRatio || 1;
     var W = cv.clientWidth || 600, H = 230;
     cv.width = W * dpr; cv.height = H * dpr;
-    var ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
+    var ctx = cv.getContext ? cv.getContext('2d') : null; if (!ctx) return; // no canvas support: skip chart
+    ctx.scale(dpr, dpr);
     var max = 0;
     series.forEach(function (s) { s.data.forEach(function (v) { if (v > max) max = v; }); });
     max = max <= 0 ? 1 : max * 1.08;

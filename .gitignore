@@ -1,8 +1,21 @@
+# Dependencies & build outputs
 node_modules/
 releases/
-android/
-.idea/
-server/server-data/
+dist/
+dist-web/
 *.log
 .DS_Store
-dist/
+.idea/
+server/server-data/
+
+# Android (generated / machine-specific)
+android/local.properties
+android/.gradle/
+android/build/
+android/app/build/
+android/app/release/
+android/capacitor-cordova-android-plugins/build/
+android/capacitor-cordova-android-plugins/.gradle/
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json

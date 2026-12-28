@@ -317,8 +317,9 @@
           var maxW = 320, scale = Math.min(1, maxW / img.width);
           var cv = document.createElement('canvas');
           cv.width = Math.round(img.width * scale); cv.height = Math.round(img.height * scale);
-          cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-          s.business.logo = cv.toDataURL('image/png');
+          var lctx = cv.getContext ? cv.getContext('2d') : null;
+          if (lctx) { lctx.drawImage(img, 0, 0, cv.width, cv.height); s.business.logo = cv.toDataURL('image/png'); }
+          else { s.business.logo = img.src; } // no canvas: keep original image
           await DL.saveSettings(s);
           DL.toast(DL.L('লোগো সংরক্ষিত হয়েছে।', 'Logo saved.'));
           DL.refresh();
