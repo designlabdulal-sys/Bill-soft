@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="bn" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Design Lab — Printing &amp; Design Business Management</title>
+<meta name="description" content="Design Lab — Printing Press & Design Business Management Software (Billing, Jobs, Accounts, Inventory, Reports)">
+<meta name="theme-color" content="#0f766e">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app"></div>
+<div id="modalRoot"></div>
+<div id="toastRoot" aria-live="polite"></div>
+<div id="printArea"></div>
+<noscript><div style="padding:30px;text-align:center">Design Lab চালাতে JavaScript প্রয়োজন। / JavaScript is required to run Design Lab.</div></noscript>
+
+<script src="js/utils.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/db.js"></script>
+<script src="js/drive.js"></script>
+<script src="js/vendor/qrcode.min.js"></script>
+<script src="js/views/dashboard.js"></script>
+<script src="js/views/billing.js"></script>
+<script src="js/views/customers.js"></script>
+<script src="js/views/products.js"></script>
+<script src="js/views/payments.js"></script>
+<script src="js/views/jobs.js"></script>
+<script src="js/views/deliveries.js"></script>
+<script src="js/views/accounts.js"></script>
+<script src="js/views/inventory.js"></script>
+<script src="js/views/employees.js"></script>
+<script src="js/views/reports.js"></script>
+<script src="js/views/comms.js"></script>
+<script src="js/views/settings.js"></script>
+<script src="js/app.js"></script>
+<script>
+  if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
+</script>
+</body>
+</html>

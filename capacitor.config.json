@@ -1,0 +1,16 @@
+{
+  "appId": "com.designlab.business",
+  "appName": "Design Lab",
+  "webDir": "dist-web",
+  "server": {
+    "androidScheme": "https",
+    "allowNavigation": [
+      "accounts.google.com",
+      "www.googleapis.com"
+    ]
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#0b2e3a"
+  }
+}

@@ -1,0 +1,54 @@
+## v1.0.3 — 2026-12-28 (আপডেট)
+- **ডবল একক মূল্য সরানো:** এডিটর থেকে আলাদা Unit ফিল্ড ও প্রিন্ট থেকে Unit কলাম বাদ — এখন শুধু একটাই একক মূল্য (দর)।
+- **পাসওয়ার্ড দেখানো/লুকানো (👁):** লগইন, প্রথম সেটআপ ও সেটিংসের সব পাসওয়ার্ড ঘরে চোখের বাটন।
+- **এক ক্লিকে WhatsApp-এ বিল:** বিল সেভের পরপরই "WhatsApp-এ বিল পাঠান" বাটন (সঠিক নম্বর ফরম্যাটিংসহ); ইনভয়েস তালিকাতেও WhatsApp বাটন।
+- **পেমেন্টের পর WhatsApp রসিদ:** পেমেন্ট সেভের পর রসিদ প্রিন্টের পাশাপাশি WhatsApp-এ পাঠানোর অপশন (পরিমাণ + বাকি টাকাসহ)।
+- **প্রিন্ট যাচাই ও উন্নতি:** ছাড়ের সারিতে % দেখানো, প্রিন্টে রঙ ঠিকভাবে ছাপা (color-adjust), হেডার পুনরাবৃত্তি।
+- **বাগ ফিক্স:** (ক) wa.me নম্বর ফরম্যাট বাগ — 018.. নম্বর ভুল হচ্ছিল, এখন 88018.. সঠিক হয়। (খ) নাম টাইপ করে তৈরি কাস্টমারের বিলে Customer ID লিংক না হওয়ার বাগ — এখন সঠিকভাবে লিংক হয়; পুরনো ডেটা অটো-রিপেয়ার হয়।
+
+## v1.0.2 — 2026-12-28 (আপডেট)
+- **বিলের সঙ্গেই জমা (Advance):** ইনভয়েস ফর্মে জমার পরিমাণ/মাধ্যম/তারিখ/রেফারেন্স; জমা লিখলেই **বাকি (Due) অটোমেটিক** হিসাব হয়ে দেখায়। দ্রুত বোতাম: পুরোটা জমা / অর্ধেক জমা। সেভ করলে PAY পেমেন্ট তৈরি, স্ট্যাটাস Partial/Paid, রিসিট প্রিন্টের অফার।
+- **সার্বিক ছাড় % মোড:** ফ্ল্যাট ৳ অথবা শতকরা (%) — দুটোই।
+- **লাইন ছাড় %/৳:** প্রতিটি আইটেমে % বা সরাসরি টাকা ছাড়ের টগল।
+- **প্রতিটি আইটেমের একক (Unit):** pc/sqft/set/hour/ream/kg/dozen ইত্যাদি, প্রিন্টে দেখায়।
+- **ডেলিভারি ঠিকানা:** বিলে আলাদা ডেলিভারি ঠিকানা, প্রিন্টেড ইনভয়েসে ছাপা হয়।
+
+# Design Lab — Release Notes
+
+## v1.0.1 — 2026-12-28 (আপডেট)
+- **Inline Customer:** বিল/কোটেশন ফর্মেই কাস্টমারের নাম, মোবাইল, ঠিকানা লেখা যায় — নতুন নাম হলে সেভের সময় কাস্টমার অটোমেটিক তৈরি হয় (আগে কাস্টমার ফেজে পেজে গিয়ে যোগ করতে হতো)।
+- **আইটেম লাইন উন্নতি:** বিবরণ (Description) ও বিস্তারিত নোট ঘর, পরিমাণ, একক মূল্য ও **মোট মূল্য** ঘর — মোট মূল্য লিখলে একক মূল্য অটোমেটিক সেট হয়।
+- **Critical fix:** ভিউ রেজিস্ট্রেশন ক্রমের ত্রুটি (সব পেজ খুলছিল না) ঠিক করা হয়েছে; jsdom E2E দিয়ে Setup→Customer→Invoice Flow যাচাই করা।
+- মোবাইলে মেনু বোতামে "মেনু" লেখা যোগ করা হয়েছে।
+
+## v1.0.0 — 2026-12-28
+প্রথম সম্পূর্ণ রিলিজ।
+
+### অন্তর্ভুক্ত মডিউল (A–P)
+- **Auth & Users:** প্রথমবার Owner setup, Email/Password login, PBKDF2 হ্যাশ, Security-question recovery, Owner/Admin/Manager/Accountant/Staff roles, user CRUD/disable, Activity Log।
+- **Dashboard:** বিক্রয়/আদায়/পাওনা/ব্যয়/লাভ কার্ড, ৭ দিন ও ৬ মাসের চার্ট, নোটিফিকেশন (overdue job, due, low stock, today's delivery)।
+- **Billing:** professional invoice (বাংলা+English), auto number, item/flat discount, VAT, Paid/Partial/Due, print/PDF, cancel (controlled), QR verification code, duplicate prevention।
+- **Quotation:** auto number, print/PDF, quotation→invoice conversion, status/history।
+- **Customers:** CRUD, search, totals, ledger, history।
+- **Products & Services:** category/unit/rate/cost/profit, enable/disable।
+- **Payments & Due:** receive (partial/advance), methods, receipt print, void, due list, WhatsApp reminder, ledger。
+- **Jobs:** specs (paper/colour/finishing), cost breakdown + profit, 6-stage pipeline, history, overdue alerts, stock deduction।
+- **Deliveries:** schedule, pending/ready/upcoming, confirm delivery, history।
+- **Accounts:** income/expense, cash book, daily closing, monthly summary, P&L।
+- **Inventory:** stock in/out/adjust, paper/raw materials, low-stock alerts, suppliers, purchases, valuation, history।
+- **Employees:** info, salary payment (cash book-এ যুক্ত), attendance P/A/L/H, payment history।
+- **Communication:** WhatsApp (wa.me) / SMS templates — payment reminder, delivery ready, promo।
+- **QR Verification:** প্রতিটি ইনভয়েসে unique QR + public verify page (valid/cancelled/not-found)।
+- **Reports:** Sales/Payment/Expense/Due/Customer/Stock/Job/Employee/P&L — Today/Week/Month/Year/Custom, CSV (Excel) + Print/PDF।
+- **Settings & Security:** business profile + logo, invoice settings, language/theme, users/permissions, activity log, JSON backup export/import (Merge/Replace), Google Drive sync/backup, demo data load/remove, guarded reset।
+
+### প্ল্যাটফর্ম
+- Web/PWA: সম্পূর্ণ, offline-first (Service Worker)।
+- Windows: Electron shell + NSIS/Portable installer config + GitHub Actions workflow।
+- Android: Capacitor shell + Gradle workflow (debug APK; release signing গাইডসহ)।
+
+### Sync & Backup
+- Local IndexedDB + outbox queue; Google Drive push/pull-merge/dated backups (software-owned folder structure); conflict detection (updatedAt+version); JSON backup/restore; optional LAN sync server।
+
+### Testing
+- 37টি automated unit test (billing calculation, due/payment, permissions, stock, numbering, PBKDF2 hashing, dates) — সব pass। বিস্তারিত docs/TESTING-REPORT.md।

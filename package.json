@@ -1,0 +1,77 @@
+{
+  "name": "design-lab",
+  "version": "1.0.3",
+  "description": "Design Lab — Printing Press & Design Business Management Software",
+  "author": "Design Lab",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "electron/main.js",
+  "scripts": {
+    "web": "python3 -m http.server 8080 --bind 0.0.0.0",
+    "test": "node tests/run-all.js",
+    "dist:win": "electron-builder --win nsis portable --x64",
+    "dist:win:ci": "electron-builder --win nsis --x64",
+    "android:sync": "npm run build:web && npx cap sync android",
+    "android:build": "npm run build:web && npx cap sync android && cd android && gradlew assembleDebug --no-daemon",
+    "build:web": "rm -rf dist-web && mkdir dist-web && cp index.html manifest.webmanifest sw.js dist-web/ && cp -r css js assets dist-web/"
+  },
+  "build": {
+    "appId": "com.designlab.business",
+    "productName": "Design Lab",
+    "copyright": "Copyright © Design Lab",
+    "directories": {
+      "output": "releases"
+    },
+    "files": [
+      "index.html",
+      "manifest.webmanifest",
+      "sw.js",
+      "css/**/*",
+      "js/**/*",
+      "assets/icon-192.png",
+      "assets/icon-512.png",
+      "electron/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon-512.png",
+      "signAndEditExecutable": false,
+      "publisherName": "Design Lab"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "allowElevation": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Design Lab",
+      "artifactName": "DesignLab-Setup-${version}.exe"
+    },
+    "portable": {
+      "artifactName": "DesignLab-Portable-${version}.exe"
+    },
+    "asar": true
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/cli": "^6.1.2",
+    "@capacitor/core": "^6.1.2",
+    "electron": "^31.3.0",
+    "electron-builder": "^24.13.3"
+  },
+  "dependencies": {}
+}
