@@ -48,7 +48,7 @@
       (inv ? '\n' + DL.L('ইনভয়েস: ', 'Invoice: ') + inv.number + (due > 0 ? '\n' + DL.L('বাকি আছে: ', 'Remaining due: ') + DL.money(due) : '\n' + DL.L('সম্পূর্ণ পরিশোধিত। ধন্যবাদ!', 'Fully paid. Thank you!')) : '\n' + DL.L('অগ্রিম পেমেন্ট হিসেবে জমা হয়েছে।', 'Received as advance payment.')) +
       '\n— ' + (DL.biz().name || 'Design Lab');
     var u = DL._waLink ? DL._waLink(mobile, msg) : ('https://wa.me/' + (mobile.startsWith('880') ? mobile : '88' + mobile) + '?text=' + encodeURIComponent(msg));
-    g.open(u, '_blank');
+    DL.openExternal(u);
   };
   DL.voidPayment = function (id) {
     if (!DL.require('payment.receive')) return;

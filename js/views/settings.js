@@ -430,7 +430,11 @@
     DL.toast(DL.L('Drive Client ID সংরক্ষিত। এখন Connect করুন।', 'Drive Client ID saved. Now click Connect.'));
   };
   DL._driveConnect = async function () {
-    await DL._saveDriveCfgSilent();
+    // Set the Client ID in memory first and call connect() synchronously, so the Google popup
+    // is opened inside the click's user gesture (popup blockers reject it after an await).
+    var el = document.getElementById('driveClientId');
+    if (el) { DL.state.settings.drive = DL.state.settings.drive || {}; DL.state.settings.drive.clientId = el.value.trim(); }
+    DL._saveDriveCfgSilent().catch(function () {});
     try {
       DL.toast(DL.L('Google সাইন-ইন পপআপ আসছে…', 'Google sign-in popup opening…'));
       await DL.drive.connect();

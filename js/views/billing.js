@@ -28,24 +28,43 @@
     var isQ = kind === 'quotation';
     var payments = DL._docPayments || [];
     var paid = isQ ? 0 : U.invoicePaid(payments, doc.id);
-    var due = isQ ? 0 : Math.max(0, U.round2(U.toNum(doc.total) - paid));
+    var total = U.toNum(doc.total);
+    var due = isQ ? 0 : Math.max(0, U.round2(total - paid));
     var logo = biz.logo ? '<img src="' + biz.logo + '" style="max-height:60px;margin-right:12px">' : '';
     var items = (doc.items || []).map(function (it, i) {
       var line = U.round2(U.toNum(it.qty) * U.toNum(it.rate));
       var disc = it.discountType === 'percent' ? U.round2(line * U.toNum(it.discount) / 100) : U.round2(U.toNum(it.discount || 0));
       if (!it.discount) disc = 0;
       var amt = U.round2(line - disc);
-      return '<tr><td>' + (i + 1) + '</td><td>' + DL.esc(it.name) + (it.desc ? '<div style="font-size:12px;color:#555">' + DL.esc(it.desc) + '</div>' : '') + '</td><td class="right">' + U.toNum(it.qty) + '</td><td class="right">' + U.fmtMoney2(it.rate) + '</td><td class="right">' + U.fmtMoney2(disc) + '</td><td class="right">' + U.fmtMoney2(amt) + '</td></tr>';
+      return '<tr><td>' + (i + 1) + '</td><td>' + DL.esc(it.name) + (it.desc ? '<div style="font-size:12px;color:#555">' + DL.esc(it.desc) + '</div>' : '') + '</td>' +
+        '<td class="right">' + U.toNum(it.qty) + '</td><td class="right">' + U.fmtMoney2(it.rate) + '</td><td class="right">' + U.fmtMoney2(disc) + '</td><td class="right">' + U.fmtMoney2(amt) + '</td></tr>';
     }).join('');
     var title = isQ ? DL.L('কোটেশন', 'QUOTATION') : DL.L('ইনভয়েস', 'INVOICE');
     var cancelledBanner = (!isQ && doc.cancelled) ? '<div style="border:2px solid #b42318;color:#b42318;text-align:center;font-weight:800;padding:7px;margin-bottom:12px;border-radius:6px">✕ ' + DL.L('বাতিলকৃত ইনভয়েস — CANCELLED', 'CANCELLED INVOICE') + '</div>' : '';
+    // QR verification block: sits in the left signature slot (where the customer signature used to be)
     var qrBlock = '';
     if (!isQ && doc.verifyId) {
-      qrBlock = '<div style="text-align:center"><div class="qr-box" id="qrCodeBox" data-text="' + DL.esc(DL.verifyUrl(doc.verifyId)) + '"></div>' +
-        '<div style="font-family:monospace;font-size:11px;margin-top:4px">' + DL.esc(doc.verifyId) + '</div>' +
-        '<div style="font-size:10px;color:#555">' + DL.L('স্ক্যান করে যাচাই করুন', 'Scan to verify') + '</div></div>';
+      qrBlock = '<div class="qr-wrap"><div class="qr-box" id="qrCodeBox" data-text="' + DL.esc(DL.verifyUrl(doc.verifyId)) + '"></div>' +
+        '<div><div style="font-family:monospace;font-size:11px">' + DL.esc(doc.verifyId) + '</div>' +
+        '<div style="font-size:10px;color:#555">' + DL.L('স্ক্যান করে যাচাই করুন', 'Scan to verify') + '</div></div></div>';
     }
     var t = doc.totals || U.calcTotals(doc.items || [], doc.flatDiscount, doc.vatPercent);
+    var statusTxt = doc.cancelled ? 'CANCELLED'
+      : (total > 0 && paid >= total) ? DL.L('সম্পূর্ণ পরিশোধিত', 'FULLY PAID')
+      : paid > 0 ? DL.L('আংশিক পরিশোধিত', 'PARTIALLY PAID')
+      : DL.L('বকেয়া', 'UNPAID');
+    function row(label, value, cls) {
+      return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + label + '</td><td class="r">' + value + '</td></tr>';
+    }
+    var sumRows = row(DL.L('সাবটোটাল', 'Subtotal'), U.fmtMoney2(t.subtotal + (t.itemDiscount || 0)));
+    if ((t.itemDiscount || 0) > 0) sumRows += row(DL.L('আইটেম ছাড়', 'Item Discount'), '− ' + U.fmtMoney2(t.itemDiscount));
+    if (U.toNum(doc.flatDiscount) > 0) sumRows += row(DL.L('ছাড়', 'Discount') + (U.toNum(doc.flatDiscountPercent) > 0 ? ' (' + U.toNum(doc.flatDiscountPercent) + '%)' : ''), '− ' + U.fmtMoney2(doc.flatDiscount));
+    if (U.toNum(doc.vatPercent) > 0) sumRows += row('VAT (' + U.toNum(doc.vatPercent) + '%)', U.fmtMoney2(t.vat));
+    sumRows += row(DL.L('সর্বমোট', 'TOTAL'), '৳ ' + U.fmtMoney2(total), 'grand');
+    if (!isQ) {
+      sumRows += row(DL.L('পরিশোধিত', 'Paid'), U.fmtMoney2(paid));
+      sumRows += row('<b>' + DL.L('বাকি', 'Due') + '</b>', '<b>' + U.fmtMoney2(due) + '</b>');
+    }
     return '<div class="doc">' +
       '<div class="doc-head"><div style="display:flex;align-items:center">' + logo + '<div>' +
         '<div class="cname">' + DL.esc(biz.name || 'Design Lab') + '</div>' +
@@ -60,25 +79,21 @@
       cancelledBanner +
       '<div style="margin-bottom:12px"><b>' + DL.L('কাস্টমার', 'Customer') + ':</b> <span style="font-size:16px;font-weight:700">' + DL.esc(doc.customerName || '') + '</span>' +
         (doc.customerMobile ? ' <span style="color:#333">(' + DL.esc(doc.customerMobile) + ')</span>' : '') +
-        (doc.customerAddress ? '<div class="meta" style="color:#333">' + DL.esc(doc.customerAddress) + '</div>' : '') + (doc.deliveryAddress ? '<div class="meta" style="color:#333"><b>' + DL.L('ডেলিভারি ঠিকানা', 'Delivery address') + ':</b> ' + DL.esc(doc.deliveryAddress) + '</div>' : '') + '</div>' +
-      '<table><thead><tr><th style="width:34px">#</th><th>' + DL.L('বিবরণ', 'Description') + '</th><th class="right">' + DL.L('পরিমাণ', 'Qty') + '</th><th class="right">' + DL.L('দর', 'Rate') + '</th><th class="right">' + DL.L('ছাড়', 'Disc') + '</th><th class="right">' + DL.L('টাকা', 'Amount') + '</th></tr></thead><tbody>' + items + '</tbody></table>' +
-      '<table style="margin-top:10px"><tr><td style="border:none;width:58%">' +
-        '<b>' + DL.L('কথায় (টাকা)', 'Amount in words') + ':</b> ' + DL.esc(moneyInWords(doc.total)) + ' Taka Only' +
-        (doc.notes ? '<div style="margin-top:8px"><b>' + DL.L('নোট', 'Notes') + ':</b> ' + DL.esc(doc.notes) + '</div>' : '') +
-        (isQ ? '' : '<div style="margin-top:14px"><b>' + DL.L('পেমেন্ট স্ট্যাটাস', 'Payment Status') + ':</b> ' + (doc.cancelled ? 'CANCELLED' : paid >= U.toNum(doc.total) && U.toNum(doc.total) > 0 ? DL.L('সম্পূর্ণ পরিশোধিত', 'FULLY PAID') : paid > 0 ? DL.L('আংশিক পরিশোধিত', 'PARTIALLY PAID') : DL.L('বাকি', 'DUE')) + '</div>') +
-      '</td><td style="border:none"><table>' +
-        '<tr class="tot"><td>' + DL.L('সাবটোটাল', 'Subtotal') + '</td><td class="right">' + U.fmtMoney2(t.subtotal + (t.itemDiscount || 0)) + '</td></tr>' +
-        ((t.itemDiscount || 0) > 0 ? '<tr class="tot"><td>' + DL.L('আইটেম ছাড়', 'Item Discount') + '</td><td class="right">− ' + U.fmtMoney2(t.itemDiscount) + '</td></tr>' : '') +
-        (U.toNum(doc.flatDiscount) > 0 ? '<tr class="tot"><td>' + DL.L('ছাড়', 'Discount') + (U.toNum(doc.flatDiscountPercent) > 0 ? ' (' + U.toNum(doc.flatDiscountPercent) + '%)' : '') + '</td><td class="right">− ' + U.fmtMoney2(doc.flatDiscount) + '</td></tr>' : '') +
-        (U.toNum(doc.vatPercent) > 0 ? '<tr class="tot"><td>VAT (' + U.toNum(doc.vatPercent) + '%)</td><td class="right">' + U.fmtMoney2(t.vat) + '</td></tr>' : '') +
-        '<tr class="grand"><td>' + DL.L('সর্বমোট', 'TOTAL') + '</td><td class="right">৳ ' + U.fmtMoney2(doc.total) + '</td></tr>' +
-        (isQ ? '' : '<tr class="tot"><td>' + DL.L('পরিশোধিত', 'Paid') + '</td><td class="right">' + U.fmtMoney2(paid) + '</td></tr><tr class="tot"><td><b>' + DL.L('বাকি', 'Due') + '</b></td><td class="right"><b>' + U.fmtMoney2(due) + '</b></td></tr>') +
-      '</table></td></tr></table>' +
-      '<div class="foot"><div style="flex:1">' + DL.esc(cfg.footer || '') + '<br><span style="font-size:11px">Generated by Design Lab Software • ' + DL.esc(biz.name || 'Design Lab') + '</span></div>' +
-      qrBlock + '</div>' +
-      '<div style="display:flex;justify-content:space-between;margin-top:38px;font-size:13px">' +
-        '<div style="text-align:center;border-top:1px solid #333;padding-top:5px;min-width:170px">' + DL.L('কাস্টমারের স্বাক্ষর', "Customer's Signature") + '</div>' +
-        '<div style="text-align:center;border-top:1px solid #333;padding-top:5px;min-width:170px">' + DL.L('কর্তৃপক্ষের স্বাক্ষর', 'Authorized Signature') + '</div></div>' +
+        (doc.customerAddress ? '<div class="meta" style="color:#333">' + DL.esc(doc.customerAddress) + '</div>' : '') +
+        (doc.deliveryAddress ? '<div class="meta" style="color:#333"><b>' + DL.L('ডেলিভারি ঠিকানা', 'Delivery address') + ':</b> ' + DL.esc(doc.deliveryAddress) + '</div>' : '') + '</div>' +
+      '<table class="items"><thead><tr><th style="width:34px">#</th><th>' + DL.L('বিবরণ', 'Description') + '</th><th class="right" style="width:90px">' + DL.L('পরিমাণ', 'Qty') + '</th><th class="right" style="width:110px">' + DL.L('দর', 'Rate') + '</th><th class="right" style="width:90px">' + DL.L('ছাড়', 'Disc') + '</th><th class="right" style="width:120px">' + DL.L('টাকা', 'Amount') + '</th></tr></thead><tbody>' + items + '</tbody></table>' +
+      '<div class="sum-wrap">' +
+        '<div class="sum-left"><b>' + DL.L('কথায় (টাকা)', 'Amount in words') + ':</b> ' + DL.esc(moneyInWords(total)) + ' Taka Only' +
+          (doc.notes ? '<div style="margin-top:8px"><b>' + DL.L('নোট', 'Notes') + ':</b> ' + DL.esc(doc.notes) + '</div>' : '') +
+          (isQ ? '' : '<div style="margin-top:12px"><b>' + DL.L('পেমেন্ট স্ট্যাটাস', 'Payment Status') + ':</b> ' + statusTxt + '</div>') +
+        '</div>' +
+        '<table class="sum">' + sumRows + '</table>' +
+      '</div>' +
+      '<div class="sign-row">' +
+        '<div class="sig-left">' + qrBlock + '</div>' +
+        '<div class="sig-right"><div class="sig-line">' + DL.L('কর্তৃপক্ষের স্বাক্ষর', 'Authorized Signature') + '</div></div>' +
+      '</div>' +
+      '<div class="foot"><div>' + DL.esc(cfg.footer || '') + '<br><span style="font-size:11px">Generated by Design Lab Software • ' + DL.esc(biz.name || 'Design Lab') + '</span></div></div>' +
       '</div>';
   };
   DL.printInvoice = async function (id, kind) {
@@ -544,7 +559,7 @@
     var msg = DL.L('আসসালামু আলাইকুম, ', 'Hello, ') + (inv.customerName || '') + ',\n' + DL.L('আপনার ইনভয়েস ', 'Your invoice ') + inv.number + ' (' + DL.d(inv.date) + ') ' + DL.L('মোট: ', 'Total: ') + DL.money(inv.total) +
       (due > 0 ? DL.L('। বাকি আছে: ', '. Due amount: ') + DL.money(due) + (inv.dueDate ? DL.L(' (শেষ তারিখ: ', ' (due date: ') + DL.d(inv.dueDate) + ')' : '') + DL.L('। অনুগ্রহ করে পেমেন্ট করুন।', '. Please make the payment.') : DL.L('। সম্পূর্ণ পরিশোধিত। ধন্যবাদ!', '. Fully paid. Thank you!')) +
       '\n— ' + (DL.biz().name || 'Design Lab');
-    if (mobile) { var _u = DL._waLink ? DL._waLink(mobile, msg) : ('https://wa.me/' + (mobile.startsWith('880') ? mobile : '88' + mobile) + '?text=' + encodeURIComponent(msg)); g.open(_u, '_blank'); }
+    if (mobile) { var _u = DL._waLink ? DL._waLink(mobile, msg) : ('https://wa.me/' + (mobile.startsWith('880') ? mobile : '88' + mobile) + '?text=' + encodeURIComponent(msg)); DL.openExternal(_u); }
     else DL.toast(DL.L('কাস্টমারের মোবাইল নম্বর নেই।', 'Customer has no mobile number.'), 'warn');
   };
 
