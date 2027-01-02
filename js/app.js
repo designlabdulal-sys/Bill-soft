@@ -231,6 +231,14 @@
       return w;
     } catch (e) { return null; }
   };
+  /* Opens WhatsApp (or any external link) with NO extra confirmation popup.
+     Order:
+       1. Native Android (Capacitor): Browser plugin opens WhatsApp / system browser.
+       2. Pre-opened tab (opened synchronously on the click) is navigated to the link.
+       3. window.open on the click.
+       4. If the browser still blocks new tabs: redirect the current page to the link
+          (top-level page; when the app runs inside a frame, the top page is used if allowed).
+       5. Last resort inside a restricted preview frame: a short notice to open the app in its own tab. */
   DL.openExternal = async function (url, preWin) {
     if (!url) return false;
     if (DL.isNativeApp()) {
@@ -238,19 +246,19 @@
       var cap = g.Capacitor;
       try { if (cap.Plugins && cap.Plugins.Browser) { await cap.Plugins.Browser.open({ url: url }); return true; } } catch (e) { /* fall through */ }
     }
+    if (DL.isElectron()) { try { g.open(url, '_blank'); } catch (e) {} return true; }
     if (preWin && !preWin.closed) {
       try { preWin.location.href = url; return true; } catch (e) { try { preWin.close(); } catch (_) {} }
     }
-    if (DL.isElectron()) { try { g.open(url, '_blank'); } catch (e) {} return true; }
     var w = null;
     try { w = g.open(url, '_blank'); } catch (e) { w = null; }
     if (w) { try { w.opener = null; } catch (e) {} return true; }
-    DL.openModal({
-      title: DL.L('লিংক খুলুন', 'Open link'), wide: false,
-      body: '<p class="small">' + DL.L('ব্রাউজার পপ-আপ ব্লক করেছে। নিচের বোতামে ক্লিক করে WhatsApp খুলুন।', 'The browser blocked the pop-up. Click the button below to open WhatsApp.') + '</p>' +
-        '<a class="btn primary" href="' + DL.esc(url) + '" target="_blank" rel="noopener" onclick="setTimeout(function(){DL.closeModal()},150)">' + DL.L('WhatsApp খুলুন', 'Open WhatsApp') + '</a>',
-      buttons: [{ text: DL.L('বন্ধ করুন', 'Close'), action: 'DL.closeModal()' }]
-    });
+    // Blocked: redirect instead of asking the user to click a popup button
+    var isFramed = g.top && g.top !== g.self;
+    if (!isFramed) { g.location.href = url; return true; }
+    try { g.top.location.href = url; return true; } catch (e) { /* framed page without top-navigation permission */ }
+    DL.toast(DL.L('এই প্রিভিউ থেকে WhatsApp খোলা যাচ্ছে না। অ্যাপটি আলাদা ব্রাউজার ট্যাবে খুলে আবার চেষ্টা করুন।',
+      'WhatsApp cannot be opened from this embedded preview. Open the app in its own browser tab and try again.'), 'warn');
     return false;
   };
   DL.verifyUrl = function (verifyId) {
