@@ -457,7 +457,7 @@
     DL.toast(editId ? DL.L('ইনভয়েস আপডেট হয়েছে।', 'Invoice updated.') : DL.L('ইনভয়েস তৈরি হয়েছে: ' + rec.number, 'Invoice created: ' + rec.number));
     if (cust && cust._justCreated) DL.toast(DL.L('নতুন কাস্টমার অটোমেটিক তৈরি হয়েছে: ' + cust.name, 'New customer auto-created: ' + cust.name));
     DL.navigate('#/invoices');
-    var _hasMob = String(rec.customerMobile || '').replace(/\D/g, '').length >= 10;
+    var _hasMob = !!U.waNumber(rec.customerMobile);
     if (_hasMob || advancePayId) {
       var _ob = [];
       if (_hasMob) _ob.push({ text: DL.L('WhatsApp-এ বিল পাঠান', 'Send Bill on WhatsApp'), cls: 'primary', action: "DL._waInvoice('" + rec.id + "')" });
@@ -551,16 +551,28 @@
     var q = document.querySelector('#modalRoot #qrCodeBox');
     if (q) DL.makeQR(q, q.getAttribute('data-text'));
   };
+  /* One-click WhatsApp bill: builds a message with the bill summary and (if saved in Settings) the
+     business photo/video link, then opens wa.me/<880-number>?text=... for the customer.
+     NOTE: wa.me click-to-chat cannot attach files; the photo/video is sent as a link. */
   DL._waInvoice = async function (id) {
-    var inv = await DL.db.get('invoices', id); if (!inv) return;
+    var pre = DL.preOpenWindow(); // must run synchronously inside the click (before any await)
+    var inv = await DL.db.get('invoices', id);
+    if (!inv) { if (pre) pre.close(); return; }
+    var waNum = U.waNumber(inv.customerMobile);
+    if (!waNum) {
+      if (pre) pre.close();
+      return DL.toast(DL.L('সঠিক মোবাইল নম্বর নেই। ফরম্যাট: 01XXXXXXXXX বা +8801XXXXXXXXX', 'No valid mobile number. Format: 01XXXXXXXXX or +8801XXXXXXXXX'), 'err');
+    }
     var payments = await DL.db.all('payments');
     var due = U.dueOf(inv, payments);
-    var mobile = String(inv.customerMobile || '').replace(/\D/g, '');
+    var biz = DL.biz();
+    var mediaUrl = U.safeHttpUrl(biz.waMediaLink);
+    var mediaLabel = String(biz.waMediaLabel || '').trim() || DL.L('ছবি/ভিডিও দেখুন', 'View photos/videos');
     var msg = DL.L('আসসালামু আলাইকুম, ', 'Hello, ') + (inv.customerName || '') + ',\n' + DL.L('আপনার ইনভয়েস ', 'Your invoice ') + inv.number + ' (' + DL.d(inv.date) + ') ' + DL.L('মোট: ', 'Total: ') + DL.money(inv.total) +
       (due > 0 ? DL.L('। বাকি আছে: ', '. Due amount: ') + DL.money(due) + (inv.dueDate ? DL.L(' (শেষ তারিখ: ', ' (due date: ') + DL.d(inv.dueDate) + ')' : '') + DL.L('। অনুগ্রহ করে পেমেন্ট করুন।', '. Please make the payment.') : DL.L('। সম্পূর্ণ পরিশোধিত। ধন্যবাদ!', '. Fully paid. Thank you!')) +
-      '\n— ' + (DL.biz().name || 'Design Lab');
-    if (mobile) { var _u = DL._waLink ? DL._waLink(mobile, msg) : ('https://wa.me/' + (mobile.startsWith('880') ? mobile : '88' + mobile) + '?text=' + encodeURIComponent(msg)); DL.openExternal(_u); }
-    else DL.toast(DL.L('কাস্টমারের মোবাইল নম্বর নেই।', 'Customer has no mobile number.'), 'warn');
+      (mediaUrl ? '\n' + mediaLabel + ': ' + mediaUrl : '') +
+      '\n— ' + (biz.name || 'Design Lab');
+    DL.openExternal(U.waLink(waNum, msg), pre);
   };
 
   /* ---------- Quotations ---------- */

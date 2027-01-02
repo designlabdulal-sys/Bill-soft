@@ -217,7 +217,32 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 300);
   }
 
+  /* ---------- WhatsApp / Bangladesh mobile normalisation ----------
+     Accepts: 01XXXXXXXXX, 1XXXXXXXXX, +8801XXXXXXXXX, 8801XXXXXXXXX, 008801XXXXXXXXX, with spaces/dashes.
+     Returns the international digits used by wa.me ("8801XXXXXXXXX", no "+"), or '' when invalid.
+     Valid BD mobile = 880 + 1[3-9] + 8 digits (operators 013..019). */
+  function waNumber(raw) {
+    var d = String(raw == null ? '' : raw).replace(/\D/g, '');
+    if (d.indexOf('00880') === 0) d = d.slice(2);
+    if (d.length === 11 && d.charAt(0) === '0') d = '880' + d.slice(1);
+    else if (d.length === 10 && d.charAt(0) === '1') d = '880' + d;
+    return /^8801[3-9]\d{8}$/.test(d) ? d : '';
+  }
+  /* Display form for the UI: +8801XXXXXXXXX (or '' if invalid) */
+  function waDisplay(raw) { var n = waNumber(raw); return n ? '+' + n : ''; }
+  /* wa.me click-to-chat link with optional message. '' if the number is invalid. */
+  function waLink(raw, msg) {
+    var n = waNumber(raw); if (!n) return '';
+    return 'https://wa.me/' + n + (msg ? '?text=' + encodeURIComponent(msg) : '');
+  }
+  /* Optional media link is accepted only as http(s) */
+  function safeHttpUrl(v) {
+    var t = String(v || '').trim();
+    return /^https?:\/\/[^\s]+$/i.test(t) ? t : '';
+  }
+
   DL.u = {
+    waNumber: waNumber, waDisplay: waDisplay, waLink: waLink, safeHttpUrl: safeHttpUrl,
     uid: uid, round2: round2, toNum: toNum, nowISO: nowISO, todayStr: todayStr, addDays: addDays,
     dateOnly: dateOnly, diffDays: diffDays, monthKey: monthKey, fmtDate: fmtDate, fmtMoney: fmtMoney,
     fmtMoney2: fmtMoney2, esc: esc, calcTotals: calcTotals, invoicePaid: invoicePaid,

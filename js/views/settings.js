@@ -184,6 +184,9 @@
         DL.field(DL.L('মোবাইল', 'Mobile'), 'mobile', { value: biz.mobile || '' }) +
         DL.field(DL.L('ইমেইল', 'Email'), 'email', { type: 'email', value: biz.email || '' }) +
         DL.areaField(DL.L('ঠিকানা', 'Address'), 'address', biz.address || '', { rows: 2 }) +
+        DL.field(DL.L('WhatsApp-এ লিংকের নাম (ঐচ্ছিক)', 'WhatsApp link label (optional)'), 'waMediaLabel', { value: biz.waMediaLabel || '', placeholder: DL.L('ছবি/ভিডিও দেখুন', 'View photos/videos') }) +
+        DL.field(DL.L('ছবি/ভিডিও লিংক (ঐচ্ছিক, https://...)', 'Photo/video link (optional, https://...)'), 'waMediaLink', { value: biz.waMediaLink || '', placeholder: 'https://drive.google.com/...' }) +
+        '<div class="field full"><p class="tiny muted">' + DL.L('WhatsApp নম্বর: কাস্টমারের নম্বর 01XXXXXXXXX বা +8801XXXXXXXXX যেভাবেই থাকুক, WhatsApp-এ ', 'WhatsApp number: 01XXXXXXXXX or +8801XXXXXXXXX both work; sent as ') + '<b>' + DL.esc(DL.u.waDisplay('01712345678')) + '</b>' + DL.L(' ফরম্যাটে যায়।', '.') + '</p></div>' +
         '<div class="field full"><label>' + DL.L('লোগো (ইনভয়েসে দেখাবে)', 'Logo (shown on invoices)') + '</label><input type="file" id="logoInput" accept="image/*">' +
         (biz.logo ? '<div class="mt8"><img src="' + biz.logo + '" style="max-height:64px;border:1px solid var(--border);border-radius:8px;padding:4px"> <button type="button" class="btn sm danger" onclick="DL._removeLogo()">' + DL.L('লোগো সরান', 'Remove') + '</button></div>' : '') + '</div>' +
         '</div><button type="submit" class="btn primary mt16">' + DL.L('সংরক্ষণ করুন', 'Save') + '</button></form></div>' +
@@ -303,6 +306,9 @@
       var v = DL.formVals(e.target);
       s.business.name = v.bname; s.business.tagline = v.tagline; s.business.phone = v.phone;
       s.business.mobile = v.mobile; s.business.email = v.email; s.business.address = v.address;
+      var _lk = String(v.waMediaLink || '').trim();
+      if (_lk && !DL.u.safeHttpUrl(_lk)) return DL.toast(DL.L('ছবি/ভিডিও লিংক অবশ্যই https:// দিয়ে শুরু হতে হবে।', 'Photo/video link must start with https://'), 'err');
+      s.business.waMediaLink = DL.u.safeHttpUrl(_lk); s.business.waMediaLabel = String(v.waMediaLabel || '').trim().slice(0, 60);
       await DL.saveSettings(s);
       DL.toast(DL.L('প্রতিষ্ঠান প্রোফাইল সংরক্ষিত।', 'Business profile saved.'));
       renderShellSafe();

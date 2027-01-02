@@ -51,10 +51,9 @@
     var ready = jobs.filter(function (j) { return j.status === 'ready'; }).length;
 
     function waReady(j) {
-      var mob = String(j.customerMobile || '').replace(/\D/g, '');
-      if (!mob) return '';
+      if (!U.waNumber(j.customerMobile)) return '';
       var msg = DL.L('আসসালামু আলাইকুম, ', 'Hello, ') + (j.customerName || '') + ',\n' + DL.L('আপনার জব ', 'Your job ') + j.number + ' (' + (j.title || '') + ') ' + DL.L('প্রস্তুত আছে। অনুগ্রহ করে সংগ্রহ করুন / ডেলিভারির ব্যবস্থা করা হবে। — Design Lab', 'is ready. Please collect it / delivery will be arranged. — Design Lab');
-      return 'https://wa.me/' + (mob.startsWith('880') ? mob : '88' + mob) + '?text=' + encodeURIComponent(msg);
+      return U.waLink(j.customerMobile, msg);
     }
     function rowPending(j) {
       var od = j.deliveryDate && j.deliveryDate < today;

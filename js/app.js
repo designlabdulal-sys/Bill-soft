@@ -210,21 +210,41 @@
     if (qrEl) DL.makeQR(qrEl, qrEl.getAttribute('data-text') || '');
     setTimeout(function () { g.print(); }, 120);
   };
-  /* Open an external link (WhatsApp / Google sign-in etc.) safely on every platform.
-     - Native Android (Capacitor): uses the Browser plugin (system browser / WhatsApp).
-     - Electron: main process routes http(s) to the system browser (see electron/main.js).
-     - Web: window.open; if the browser blocks the pop-up, show a plain link instead. */
-  DL.openExternal = async function (url) {
-    if (!url) return false;
+  /* Open an external link (WhatsApp etc.) safely on every platform.
+     - Native Android (Capacitor): Browser plugin (opens WhatsApp / system browser).
+     - Web: a tab is opened synchronously on the click (DL.preOpenWindow) so pop-up blockers allow it,
+       then its address is set to the link. If that still fails, a clickable link is shown.
+     - Electron: main process routes http(s) to the system browser; no extra window is opened here. */
+  DL.isNativeApp = function () {
     var cap = g.Capacitor;
-    if (cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform() && cap.Plugins && cap.Plugins.Browser) {
-      try { await cap.Plugins.Browser.open({ url: url }); return true; } catch (e) { /* fall through */ }
+    return !!(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
+  };
+  DL.isElectron = function () { return /Electron\//.test(navigator.userAgent); };
+  DL.preOpenWindow = function () {
+    if (DL.isNativeApp() || DL.isElectron()) return null;
+    try {
+      var w = g.open('', '_blank');
+      if (w) {
+        try { w.opener = null; } catch (e) {}
+        try { w.document.title = 'Design Lab'; w.document.body.innerHTML = '<p style="font-family:sans-serif;padding:20px">' + DL.L('WhatsApp খোলা হচ্ছে…', 'Opening WhatsApp…') + '</p>'; } catch (e) {}
+      }
+      return w;
+    } catch (e) { return null; }
+  };
+  DL.openExternal = async function (url, preWin) {
+    if (!url) return false;
+    if (DL.isNativeApp()) {
+      if (preWin && !preWin.closed) { try { preWin.close(); } catch (e) {} }
+      var cap = g.Capacitor;
+      try { if (cap.Plugins && cap.Plugins.Browser) { await cap.Plugins.Browser.open({ url: url }); return true; } } catch (e) { /* fall through */ }
     }
+    if (preWin && !preWin.closed) {
+      try { preWin.location.href = url; return true; } catch (e) { try { preWin.close(); } catch (_) {} }
+    }
+    if (DL.isElectron()) { try { g.open(url, '_blank'); } catch (e) {} return true; }
     var w = null;
     try { w = g.open(url, '_blank'); } catch (e) { w = null; }
     if (w) { try { w.opener = null; } catch (e) {} return true; }
-    // Electron: main process already sent the URL to the system browser (returns null by design)
-    if (/Electron\//.test(navigator.userAgent)) return true;
     DL.openModal({
       title: DL.L('লিংক খুলুন', 'Open link'), wide: false,
       body: '<p class="small">' + DL.L('ব্রাউজার পপ-আপ ব্লক করেছে। নিচের বোতামে ক্লিক করে WhatsApp খুলুন।', 'The browser blocked the pop-up. Click the button below to open WhatsApp.') + '</p>' +

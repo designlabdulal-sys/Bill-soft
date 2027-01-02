@@ -8,14 +8,8 @@
   var DL = g.DL || {}; g.DL = DL;
   var U = DL.u;
 
-  function waLink(mobile, msg) {
-    var m = String(mobile || '').replace(/\D/g, '');
-    if (!m) return '';
-    if (m.startsWith('880')) { /* already includes BD country code */ }
-    else if (m.startsWith('0')) m = '88' + m;
-    else m = '880' + m;
-    return 'https://wa.me/' + m + '?text=' + encodeURIComponent(msg);
-  }
+  // Delegates to the shared, validated normaliser in utils.js (+880 / 880 / 01 / 1 formats)
+  function waLink(mobile, msg) { return U.waLink(mobile, msg); }
   function smsLink(mobile, msg) {
     var m = String(mobile || '').replace(/\s/g, '');
     return m ? 'sms:' + m + '?body=' + encodeURIComponent(msg) : '';

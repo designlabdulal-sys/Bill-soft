@@ -84,6 +84,21 @@ function eq(a, b) { return Math.abs(Number(a) - Number(b)) < 0.001; }
   // 9) Job statuses present & ordered
   check('jobs: 6 statuses in workflow order', U.JOB_STATUSES.map(s => s.key).join(',') === 'pending,processing,printing,finishing,ready,delivered');
 
+  // 10) WhatsApp number normalisation (+880 format for wa.me)
+  check('wa: 01XXXXXXXXX -> 8801XXXXXXXXX', U.waNumber('01712345678') === '8801712345678');
+  check('wa: +880 with spaces/dashes', U.waNumber('+880 1712-345678') === '8801712345678');
+  check('wa: 880 without plus', U.waNumber('8801712345678') === '8801712345678');
+  check('wa: 0088 international prefix', U.waNumber('0088 01712345678') === '8801712345678');
+  check('wa: bare 1XXXXXXXXX', U.waNumber('1712345678') === '8801712345678');
+  check('wa: display is +880...', U.waDisplay('01712345678') === '+8801712345678');
+  check('wa: invalid short number rejected', U.waNumber('017123') === '');
+  check('wa: invalid operator 012 rejected', U.waNumber('01212345678') === '');
+  check('wa: empty rejected', U.waNumber('') === '' && U.waLink('') === '');
+  check('wa: link has no plus and encodes text', U.waLink('01712345678', 'hi there') === 'https://wa.me/8801712345678?text=hi%20there');
+  check('media: https link accepted', U.safeHttpUrl('https://drive.google.com/x') === 'https://drive.google.com/x');
+  check('media: javascript: rejected', U.safeHttpUrl('javascript:alert(1)') === '');
+  check('media: no scheme rejected', U.safeHttpUrl('www.example.com') === '');
+
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error('TEST RUNNER ERROR:', e); process.exit(2); });

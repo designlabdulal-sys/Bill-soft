@@ -39,16 +39,16 @@
     var p = await DL.db.get('payments', id); if (!p) return;
     var inv = p.invoiceId ? await DL.db.get('invoices', p.invoiceId) : null;
     var payments = await DL.db.all('payments');
-    var mobile = String(p.customerMobile || (inv && inv.customerMobile) || '').replace(/\D/g, '');
-    if (!mobile) return DL.toast(DL.L('কাস্টমারের মোবাইল নম্বর নেই।', 'Customer has no mobile number.'), 'warn');
+    var mobile = U.waNumber(p.customerMobile) ? p.customerMobile : (inv && inv.customerMobile);
+    if (!U.waNumber(mobile)) return DL.toast(DL.L('সঠিক মোবাইল নম্বর নেই (01XXXXXXXXX)।', 'No valid mobile number (01XXXXXXXXX).'), 'warn');
     var due = inv ? U.dueOf(inv, payments) : 0;
     var msg = DL.L('আসসালামু আলাইকুম, ', 'Hello, ') + (p.customerName || '') + ',\n' +
       DL.L('আপনার পেমেন্ট গৃহীত হয়েছে। রিসিট নং: ', 'Your payment has been received. Receipt #: ') + (p.number || '') + '\n' +
       DL.L('পরিমাণ: ', 'Amount: ') + DL.money(p.amount) + (p.method ? ' (' + p.method + ')' : '') +
       (inv ? '\n' + DL.L('ইনভয়েস: ', 'Invoice: ') + inv.number + (due > 0 ? '\n' + DL.L('বাকি আছে: ', 'Remaining due: ') + DL.money(due) : '\n' + DL.L('সম্পূর্ণ পরিশোধিত। ধন্যবাদ!', 'Fully paid. Thank you!')) : '\n' + DL.L('অগ্রিম পেমেন্ট হিসেবে জমা হয়েছে।', 'Received as advance payment.')) +
       '\n— ' + (DL.biz().name || 'Design Lab');
-    var u = DL._waLink ? DL._waLink(mobile, msg) : ('https://wa.me/' + (mobile.startsWith('880') ? mobile : '88' + mobile) + '?text=' + encodeURIComponent(msg));
-    DL.openExternal(u);
+    var pre = DL.preOpenWindow();
+    DL.openExternal(U.waLink(mobile, msg), pre);
   };
   DL.voidPayment = function (id) {
     if (!DL.require('payment.receive')) return;

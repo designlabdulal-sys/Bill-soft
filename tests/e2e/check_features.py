@@ -40,10 +40,10 @@ with sync_playwright() as p:
     with ctx.expect_page(timeout=8000) as newp:
         pg.click("#modalRoot button:has-text('WhatsApp')")
     wa = newp.value
-    try:
-        wa.wait_for_load_state('load', timeout=8000)
-    except Exception:
-        pass
+    # the pre-opened tab starts at about:blank and is navigated to wa.me a moment later
+    for _ in range(100):
+        if seen: break
+        wa.wait_for_timeout(100)
     url = seen[0] if seen else wa.url
     check('WhatsApp opens wa.me link', 'wa.me/8801712000001' in url, url)
     check('WhatsApp message contains invoice number', 'INV-' in url, url)
