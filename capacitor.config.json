@@ -1,7 +1,7 @@
 {
   "appId": "com.designlab.business",
   "appName": "Design Lab",
-  "webDir": "dist-web",
+  "webDir": "dist",
   "server": {
     "androidScheme": "https",
     "allowNavigation": [

@@ -21,7 +21,7 @@ jobs:
       - uses: android-actions/setup-android@v3
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-      - name: Stage web assets (dist-web)
+      - name: Stage web assets (dist)
         run: npm run build:web
       - name: Add Android platform (Capacitor)
         run: |
